@@ -8,6 +8,17 @@
 const fs = require('fs');
 const path = require('path');
 
+/** Random numbers from 0 to 1 that are the same for the same seed (mulberry32). */
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 class TelemetryEngine {
   constructor(options = {}) {
     this.maxEvents = options.maxEvents || 500;
@@ -94,12 +105,13 @@ class TelemetryEngine {
   }
 
   /**
-   * Generates a realistic, highly reproducible 250-point dataset
-   * for plot generation and offline learning.
+   * Generates a realistic 200-point dataset for plot generation and offline
+   * learning. The same seed gives the same file, byte for byte.
    */
-  static generateSampleDataset(outputPath) {
+  static generateSampleDataset(outputPath, seed = 2402) {
+    const random = seededRandom(seed);
     const data = {
-      generatedAt: new Date().toISOString(),
+      seed,
       metadata: {
         device: "PulseGlow BLE Peripheral",
         defaultConnectionIntervalMs: 20.0,
@@ -136,11 +148,11 @@ class TelemetryEngine {
     for (let i = 0; i < 200; i++) {
       // Physiological heart rate wave + respiratory sinus arrhythmia (RSA)
       const rsaEffect = Math.sin(i * 0.18) * 4.2;
-      const stepNoise = (Math.random() - 0.5) * 1.8;
+      const stepNoise = (random() - 0.5) * 1.8;
       const bpm = Math.round(baseBpm + rsaEffect + stepNoise);
 
       // Packet timing jitter: 20ms +/- 0.5ms normally, occasional clock drift / retransmit spike
-      let jitter = (Math.random() - 0.5) * 1.4;
+      let jitter = (random() - 0.5) * 1.4;
       if (i % 23 === 0) {
         jitter += 18.5; // packet retransmit at radio layer (1 connection event skip)
       } else if (i % 41 === 0) {
@@ -151,7 +163,7 @@ class TelemetryEngine {
 
       // Realistic RSSI variation with slow distance walk (moving closer then further)
       const distanceWave = Math.sin(i * 0.04) * 8.0;
-      const rfMultipathNoise = (Math.random() - 0.5) * 4.0;
+      const rfMultipathNoise = (random() - 0.5) * 4.0;
       const rssi = Math.round(baseRssi + distanceWave + rfMultipathNoise);
 
       // Heart rate measurement packet bytes (BLE standard 0x2A37)
@@ -179,7 +191,7 @@ class TelemetryEngine {
     if (outputPath) {
       const resolved = path.resolve(outputPath);
       fs.mkdirSync(path.dirname(resolved), { recursive: true });
-      fs.writeFileSync(resolved, JSON.stringify(data, null, 2), 'utf-8');
+      fs.writeFileSync(resolved, JSON.stringify(data, null, 2) + '\n', 'utf-8');
       console.log(`[Telemetry] Generated sample dataset with ${data.timeSeries.length} points -> ${resolved}`);
     }
 

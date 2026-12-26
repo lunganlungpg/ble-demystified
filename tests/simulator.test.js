@@ -6,6 +6,8 @@
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { SimulatedGattServer } = require('../simulator/server');
 const { TelemetryEngine } = require('../simulator/telemetry');
 
@@ -123,6 +125,16 @@ describe('Telemetry Engine & Data Generator', () => {
     assert.equal(snapshot.totalEvents, 12);
     assert.equal(snapshot.storedEvents, 5);
     assert.deepEqual(snapshot.recentEvents.map(e => e.id), [8, 9, 10, 11, 12]);
+  });
+
+  test('the sample data are the committed file, and another seed gives other data', () => {
+    const file = path.join(__dirname, '..', 'data', 'telemetry.sample.json');
+    const committed = JSON.parse(fs.readFileSync(file, 'utf-8'));
+    assert.deepEqual(TelemetryEngine.generateSampleDataset(null), committed);
+    assert.notDeepEqual(TelemetryEngine.generateSampleDataset(null, 7).timeSeries, committed.timeSeries);
+    // The elapsed time is the sum of the intervals
+    const total = committed.timeSeries.reduce((sum, p) => sum + p.interArrivalMs, 0);
+    assert.ok(Math.abs(committed.timeSeries.at(-1).elapsedMs - total) <= 1);
   });
 
   test('generateSampleDataset produces compliant time-series and throughput benchmark', () => {

@@ -21,20 +21,20 @@
     <!-- Axis lines -->
     <line x1="65" y1="325" x2="740" y2="325" class="axis" />
     
-      <rect x="81.875" y="181.66666666666666" width="78.75" height="143.33333333333334" rx="4" fill="#64748b" />
-      <text x="121.25" y="173.66666666666666" text-anchor="middle" class="text-label">86</text>
+      <rect x="81.875" y="161.66666666666666" width="78.75" height="163.33333333333334" rx="4" fill="#64748b" />
+      <text x="121.25" y="153.66666666666666" text-anchor="middle" class="text-label">98</text>
       <text x="121.25" y="345" text-anchor="middle" class="text-label">18-20ms</text>
     
-      <rect x="194.375" y="156.66666666666666" width="78.75" height="168.33333333333334" rx="4" fill="#38bdf8" />
-      <text x="233.75" y="148.66666666666666" text-anchor="middle" class="text-label">101</text>
+      <rect x="194.375" y="176.66666666666666" width="78.75" height="148.33333333333334" rx="4" fill="#38bdf8" />
+      <text x="233.75" y="168.66666666666666" text-anchor="middle" class="text-label">89</text>
       <text x="233.75" y="345" text-anchor="middle" class="text-label">20-22ms</text>
     
-      <rect x="306.875" y="320" width="78.75" height="5" rx="4" fill="#64748b" />
-      <text x="346.25" y="312" text-anchor="middle" class="text-label">3</text>
+      <rect x="306.875" y="321.6666666666667" width="78.75" height="3.3333333333333335" rx="4" fill="#64748b" />
+      <text x="346.25" y="313.6666666666667" text-anchor="middle" class="text-label">2</text>
       <text x="346.25" y="345" text-anchor="middle" class="text-label">22-24ms</text>
     
-      <rect x="419.375" y="323.3333333333333" width="78.75" height="1.6666666666666667" rx="4" fill="#64748b" />
-      <text x="458.75" y="315.3333333333333" text-anchor="middle" class="text-label">1</text>
+      <rect x="419.375" y="321.6666666666667" width="78.75" height="3.3333333333333335" rx="4" fill="#64748b" />
+      <text x="458.75" y="313.6666666666667" text-anchor="middle" class="text-label">2</text>
       <text x="458.75" y="345" text-anchor="middle" class="text-label">24-28ms</text>
     
       <rect x="531.875" y="325" width="78.75" height="0" rx="4" fill="#64748b" />
