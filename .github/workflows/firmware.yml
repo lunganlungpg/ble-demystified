@@ -1,0 +1,34 @@
+name: Firmware
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'hardware/**', '.github/workflows/firmware.yml' ]
+  pull_request:
+    branches: [ main ]
+    paths: [ 'hardware/**', '.github/workflows/firmware.yml' ]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: ESP32 sketch, core ${{ matrix.core }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        core: [ '2.0.17', '3.3.0' ]
+    steps:
+      - uses: actions/checkout@v4
+      # An Arduino sketch must lie in a folder of the same name
+      - run: mkdir -p build/ble_peripheral && cp hardware/esp32/ble_peripheral.ino build/ble_peripheral/
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: esp32:esp32:esp32
+          platforms: |
+            - name: esp32:esp32
+              source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+              version: ${{ matrix.core }}
+          sketch-paths: |
+            - build/ble_peripheral
