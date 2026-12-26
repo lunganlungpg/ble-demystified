@@ -20,7 +20,8 @@ const state = {
   maxChartPoints: 30,
   startTime: Date.now(),
   chart: null,
-  autoDemoRunning: false
+  autoDemoRunning: false,
+  virtualBpm: 72 // what the stand-in in this page aims at when no server runs
 };
 
 // Standard BLE UUIDs
@@ -447,6 +448,7 @@ async function handleWriteMode(mode, label) {
         body: JSON.stringify({ uuid: '0xFFF1', value: mode })
       });
     } catch (e) {}
+    state.virtualBpm = [72, 125, 168][mode] ?? 85;
     elements.writeFeedbackText.textContent = `Wrote Mode ${mode} (${label}) successfully!`;
   }
 
@@ -605,7 +607,7 @@ function fallbackLocalHeartRateGenerator() {
   if (localFallbackTimer) return;
   localFallbackTimer = setInterval(() => {
     if (!state.connected || !state.subscribed) return;
-    const bpm = Math.round(72 + Math.sin(Date.now() / 3000) * 8 + (Math.random() - 0.5) * 3);
+    const bpm = Math.round(state.virtualBpm + Math.sin(Date.now() / 3000) * 8 + (Math.random() - 0.5) * 3);
     const rr = Math.round((60000 / bpm) * 1.024);
     const rawBytes = [0x16, bpm, rr & 0xFF, (rr >> 8) & 0xFF];
     onNewHeartRatePacket(bpm, Math.round(rr / 1.024), rawBytes);

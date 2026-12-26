@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BLE Demystified | How Bluetooth Low Energy Actually Works</title>
   <meta name="description" content="A visual, interactive, zero-hardware educational guide to Bluetooth Low Energy (BLE). Explore animated radio packets, GATT trees, real telemetry, and a live Web Bluetooth client.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230369a1'/%3E%3Cg fill='%23fff' transform='translate(1.8 1.8) scale(.85)'%3E%3Cpath d='M12 2C11.45 2 11 2.45 11 3v7.09L7.41 6.5 6 7.91 10.59 12.5 6 17.09 7.41 18.5 11 14.91V21c0 .55.45 1 1 1s1-.45 1-1v-6.09l3.59 3.59 1.41-1.41L13.41 12.5 18 7.91 16.59 6.5 13 10.09V3c0-.55-.45-1-1-1zm1 4.83l2.17 2.17L13 11.17V6.83zm0 7.34l2.17 2.17L13 18.17v-4.34z'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="canonical" href="https://lunganlungpg.github.io/ble-demystified/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="How Bluetooth Low Energy really works">
+  <meta property="og:description" content="A visual, interactive, zero-hardware educational guide to Bluetooth Low Energy (BLE). Explore animated radio packets, GATT trees, real telemetry, and a live Web Bluetooth client.">
+  <meta property="og:url" content="https://lunganlungpg.github.io/ble-demystified/">
+  <meta property="og:image" content="https://lunganlungpg.github.io/ble-demystified/docs/img/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The live client with a heart rate chart and the packet inspector">
+  <meta name="twitter:card" content="summary_large_image">
   <style>
     :root {
       --bg: #0a0f1d;
@@ -153,8 +164,7 @@
       color: var(--muted);
       font-size: 0.85rem;
     }
-    footer a { color: var(--accent); text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
+    footer a { color: var(--accent); text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -169,7 +179,7 @@
     </p>
   </main>
 
-  <section class="cards-grid">
+  <section class="cards-grid" aria-label="Three ways to start">
     <!-- Card 1: Interactive Explainer -->
     <a href="explainer/" class="card">
       <div>
@@ -195,7 +205,7 @@
     </a>
 
     <!-- Card 3: Deep Dive Docs -->
-    <a href="docs/how-bluetooth-works.md" class="card">
+    <a href="https://github.com/lunganlungpg/ble-demystified/blob/main/docs/how-bluetooth-works.md" class="card">
       <div>
         <div class="card-icon">📖</div>
         <h2>3. Deep Dive Guide &amp; Docs</h2>
@@ -207,7 +217,7 @@
     </a>
   </section>
 
-  <section class="specs-strip">
+  <section class="specs-strip" aria-label="Key numbers">
     <div class="spec-item">
       <div class="spec-num">3 Channels</div>
       <div class="spec-lbl">Advertising (37, 38, 39)</div>
