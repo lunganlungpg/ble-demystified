@@ -138,7 +138,7 @@ The client in [`web/`](web/) walks through the standard BLE lifecycle:
 1. **Scan & Discover:** Listens for `ADV_IND` packets advertising the Heart Rate Service (`0x180D`).
 2. **Connect & Discover GATT:** Connects and queries primary services and characteristics.
 3. **Read Value (Battery):** Transmits `ATT_READ_REQ` to `0x2A19` and displays decoded percent + raw hex bytes.
-4. **Write Characteristic:** Transmits `ATT_WRITE_CMD` to Mode Control (`0xFFF1`) to change simulation intensity.
+4. **Write Characteristic:** Transmits `ATT_WRITE_REQ` to Mode Control (`0xFFF1`) to change simulation intensity.
 5. **Subscribe to Notifications:** Writes `0x0001` to CCCD `0x2902`.
 6. **Live Data Stream:** Receives continuous `ATT_HANDLE_VALUE_NTF` (opcode `0x1B`) packets, parses flags, BPM, and RR-intervals, and renders an animated pulse chart.
 
