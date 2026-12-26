@@ -12,9 +12,11 @@ class TelemetryEngine {
   constructor(options = {}) {
     this.maxEvents = options.maxEvents || 500;
     this.events = [];
+    this.nextId = 1; // goes on counting when old events are dropped
     this.subscribers = new Set();
     this.startTime = Date.now();
     this.lastNotifyTimestamp = null;
+    this.notifyIntervalMs = options.notifyIntervalMs || 1000; // how often the sensor notifies
     this.baseRssi = -64; // typical good office RSSI in dBm
     this.connectionIntervalMs = 20.0; // standard 20ms connection interval (16 units * 1.25ms)
     this.negotiatedMtu = 23; // default BLE ATT MTU
@@ -23,6 +25,11 @@ class TelemetryEngine {
   onEvent(callback) {
     this.subscribers.add(callback);
     return () => this.subscribers.delete(callback);
+  }
+
+  /** After a pause the next notification is the first of a new stream, not a late one. */
+  resetNotifyClock() {
+    this.lastNotifyTimestamp = null;
   }
 
   logEvent(type, payload = {}) {
@@ -35,7 +42,9 @@ class TelemetryEngine {
     if (type === 'NOTIFICATION' || type === 'HEART_RATE_MEASUREMENT') {
       if (this.lastNotifyTimestamp) {
         interArrivalMs = Number((now - this.lastNotifyTimestamp).toFixed(2));
-        jitterMs = Number((interArrivalMs - this.connectionIntervalMs).toFixed(2));
+        // Against the time between notifications. The connection interval (20 ms) is
+        // only how often the radios meet; most of these meetings carry no data.
+        jitterMs = Number((interArrivalMs - this.notifyIntervalMs).toFixed(2));
       }
       this.lastNotifyTimestamp = now;
     }
@@ -45,7 +54,7 @@ class TelemetryEngine {
     const currentRssi = Math.round(this.baseRssi + rfNoise);
 
     const event = {
-      id: this.events.length + 1,
+      id: this.nextId++,
       timestamp: now,
       elapsedMs,
       type,
@@ -76,7 +85,8 @@ class TelemetryEngine {
   getSnapshot() {
     return {
       startTime: this.startTime,
-      totalEvents: this.events.length,
+      totalEvents: this.nextId - 1,
+      storedEvents: this.events.length,
       currentMtu: this.negotiatedMtu,
       connectionIntervalMs: this.connectionIntervalMs,
       recentEvents: this.events.slice(-50)
@@ -145,7 +155,7 @@ class TelemetryEngine {
       const rssi = Math.round(baseRssi + distanceWave + rfMultipathNoise);
 
       // Heart rate measurement packet bytes (BLE standard 0x2A37)
-      // Byte 0: Flags (0b00010000 = Heart Rate Value Format 8-bit, Sensor Contact present, RR-Interval present)
+      // Byte 0: Flags (0b00010000 = heart rate as uint8, sensor contact not supported, RR-interval present)
       // Byte 1: Heart Rate Value (uint8)
       // Byte 2-3: RR-Interval (uint16 little endian, in 1/1024s units)
       const rrIntervalRaw = Math.round((60000 / bpm) * 1.024);

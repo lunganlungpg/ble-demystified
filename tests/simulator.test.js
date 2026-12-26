@@ -96,7 +96,7 @@ describe('BLE GATT Peripheral Simulator', () => {
 
 describe('Telemetry Engine & Data Generator', () => {
   test('TelemetryEngine logs events and computes packet jitter', async () => {
-    const engine = new TelemetryEngine({ maxEvents: 10 });
+    const engine = new TelemetryEngine({ maxEvents: 10, notifyIntervalMs: 25 });
 
     const event1 = engine.logEvent('NOTIFICATION', { bpm: 72 });
     assert.ok(event1.id === 1);
@@ -108,7 +108,21 @@ describe('Telemetry Engine & Data Generator', () => {
     const event2 = engine.logEvent('NOTIFICATION', { bpm: 74 });
     assert.ok(event2.interArrivalMs !== null);
     assert.ok(event2.interArrivalMs >= 20, `Inter-arrival was ${event2.interArrivalMs}ms`);
-    assert.ok(typeof event2.jitterMs === 'number');
+    assert.ok(Math.abs(event2.jitterMs - (event2.interArrivalMs - 25)) < 0.01);
+
+    // After a pause there is no jitter to report
+    engine.resetNotifyClock();
+    assert.equal(engine.logEvent('NOTIFICATION').jitterMs, null);
+  });
+
+  test('ids stay unique when old events are dropped', () => {
+    const engine = new TelemetryEngine({ maxEvents: 5 });
+    const ids = Array.from({ length: 12 }, () => engine.logEvent('GATT_READ').id);
+    assert.equal(new Set(ids).size, 12);
+    const snapshot = engine.getSnapshot();
+    assert.equal(snapshot.totalEvents, 12);
+    assert.equal(snapshot.storedEvents, 5);
+    assert.deepEqual(snapshot.recentEvents.map(e => e.id), [8, 9, 10, 11, 12]);
   });
 
   test('generateSampleDataset produces compliant time-series and throughput benchmark', () => {
@@ -122,5 +136,55 @@ describe('Telemetry Engine & Data Generator', () => {
     assert.ok(firstPt.bpm >= 60 && firstPt.bpm <= 100);
     assert.ok(firstPt.rawPayloadHex.startsWith('10-'));
     assert.ok(firstPt.interArrivalMs > 0);
+  });
+});
+
+describe('Live stream and HTTP bridge', () => {
+  let sim, server, base;
+
+  before(async () => {
+    sim = new SimulatedGattServer({ port: 0 });
+    sim.notifyIntervalMs = sim.telemetry.notifyIntervalMs = 40; // no need to wait for seconds
+    server = sim.start();
+    await new Promise(r => server.listening ? r() : server.once('listening', r));
+    base = `http://localhost:${server.address().port}`;
+  });
+
+  after(() => {
+    sim.disconnect();
+    server.close();
+  });
+
+  const post = (path, body) => fetch(base + path, { method: 'POST', body: JSON.stringify(body) });
+
+  test('heart rate packets agree with the values beside them, and jitter is small', async () => {
+    const events = [];
+    const stop = sim.telemetry.onEvent(e => { if (e.type === 'HEART_RATE_MEASUREMENT') events.push(e); });
+    sim.connect();
+    await post('/api/gatt/subscribe', { uuid: '0x2A37', enabled: true });
+    while (events.length < 4) await new Promise(r => setTimeout(r, 10));
+    await post('/api/gatt/subscribe', { uuid: '0x2A37', enabled: false });
+    stop();
+
+    assert.equal(events[0].jitterMs, null, 'the first packet has nothing before it');
+    for (const e of events) {
+      const packet = Buffer.from(e.rawHex, 'hex');
+      assert.equal(packet[0], 0x16);
+      assert.equal(packet[1], e.bpm);
+      assert.equal(e.rrIntervalMs, Math.round(60000 / e.bpm));
+      // 1/1024 s in the packet, milliseconds in the event
+      assert.ok(Math.abs(packet.readUInt16LE(2) / 1.024 - e.rrIntervalMs) <= 1);
+      if (e.jitterMs !== null) assert.ok(Math.abs(e.jitterMs - (e.interArrivalMs - 40)) < 0.01);
+    }
+  });
+
+  test('a write that is not one byte is refused and changes nothing', async () => {
+    assert.equal((await post('/api/gatt/write', { uuid: '0xFFF1', value: 2 })).status, 200);
+    assert.equal(sim.workoutMode, 2);
+    for (const value of [undefined, null, '', 'fast', 258, -1, 1.5]) {
+      const res = await post('/api/gatt/write', { uuid: '0xFFF1', value });
+      assert.equal(res.status, 400, `accepted ${value}`);
+      assert.equal(sim.workoutMode, 2);
+    }
   });
 });

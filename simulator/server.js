@@ -12,8 +12,9 @@ const { TelemetryEngine } = require('./telemetry');
 
 class SimulatedGattServer {
   constructor(options = {}) {
-    this.port = options.port || 3333;
-    this.telemetry = new TelemetryEngine();
+    this.port = options.port ?? 3333;
+    this.notifyIntervalMs = 1000; // the sensor measures and notifies once a second
+    this.telemetry = new TelemetryEngine({ notifyIntervalMs: this.notifyIntervalMs });
     this.connected = false;
     this.state = 'ADVERTISING'; // STANDBY, ADVERTISING, CONNECTED
     this.mtu = 23;
@@ -203,19 +204,21 @@ class SimulatedGattServer {
 
   startHeartRateStreaming() {
     if (this.heartRateTimer) clearInterval(this.heartRateTimer);
+    this.telemetry.resetNotifyClock();
     this.heartRateTimer = setInterval(() => {
       if (!this.connected || !this.subscriptions.heartRate) return;
 
       // Realistic pulse variation around target
       const sway = (Math.random() - 0.5) * 3.5;
       const currentBpm = Math.round(this.targetBpm + sway);
-      const rrIntervalMs = Math.round((60000 / currentBpm) * 1.024);
+      const rrIntervalMs = Math.round(60000 / currentBpm);
+      const rrRaw = Math.round((60000 / currentBpm) * 1.024); // in the packet: 1/1024 s
 
       // Construct BLE Heart Rate Measurement payload (0x2A37)
       // Flags: Bit 0 = 0 (uint8 BPM), Bit 1-2 = 11 (sensor contact detected), Bit 4 = 1 (RR present)
       const flags = 0x16; // 0b00010110
-      const rrLow = rrIntervalMs & 0xFF;
-      const rrHigh = (rrIntervalMs >> 8) & 0xFF;
+      const rrLow = rrRaw & 0xFF;
+      const rrHigh = (rrRaw >> 8) & 0xFF;
       const payload = Buffer.from([flags, currentBpm, rrLow, rrHigh]);
 
       const logEntry = this.telemetry.logEvent('HEART_RATE_MEASUREMENT', {
@@ -233,7 +236,7 @@ class SimulatedGattServer {
         interArrivalMs: logEntry.interArrivalMs,
         jitterMs: logEntry.jitterMs
       });
-    }, 1000);
+    }, this.notifyIntervalMs);
   }
 
   stopHeartRateStreaming() {
@@ -349,7 +352,11 @@ class SimulatedGattServer {
           try {
             const data = JSON.parse(body || '{}');
             const uuid = (data.uuid || '').toUpperCase();
-            const val = parseInt(data.value, 10);
+            const val = Number(data.value);
+            // One byte or nothing: Buffer.from([NaN]) would quietly write 0, and 258 would write 2
+            if (data.value === null || data.value === '' || !Number.isInteger(val) || val < 0 || val > 255) {
+              throw new Error('value must be a whole number from 0 to 255');
+            }
 
             if (uuid.includes('FFF1')) {
               this.handleModeControl(Buffer.from([val]));
