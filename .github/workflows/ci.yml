@@ -23,10 +23,8 @@ jobs:
           cd simulator
           npm test
 
-      - name: Regenerate SVG Plots and Diagrams
+      - name: Sample data, plots and diagrams are up to date
         run: |
+          cd simulator && npm run telemetry && cd ..
           node scripts/generate-plots.js
-
-      - name: Verify Git Status Clean (No stale plots)
-        run: |
-          git status --porcelain
+          git diff --exit-code data docs
