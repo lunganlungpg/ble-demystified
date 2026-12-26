@@ -95,7 +95,7 @@ Located in [`explainer/`](explainer/), this responsive, dark/light single-page a
 
 ## Visual Protocol Guide & Telemetry Plots
 
-All plots and diagrams are vector SVGs generated into `docs/img/` by `scripts/generate-plots.js`.
+All plots and diagrams are vector SVGs generated into `docs/img/` by `scripts/generate-plots.js`. The plots show simulated data (`data/telemetry.sample.json`), not a radio capture.
 
 ### 1. GAP State Machine
 ![GAP State Machine](docs/img/gap-state-machine.svg)
@@ -115,11 +115,11 @@ All plots and diagrams are vector SVGs generated into `docs/img/` by `scripts/ge
 
 ### 5. Telemetry: RF Signal Strength (RSSI vs. Time)
 ![RSSI Plot](docs/img/plot-rssi-time.svg)
-> **What to notice:** Natural &plusmn;4 dBm multipath fading occurs even in stationary setups due to reflections from walls, desks, and bodies.
+> **What to notice:** The slow wave is the device moving closer and further away. The quick &plusmn;2 dB on top of it is multipath fading (reflections from walls, desks, and bodies), which occurs even when nothing moves.
 
 ### 6. Telemetry: Inter-Arrival Timing & Jitter Histogram
 ![Jitter Histogram](docs/img/plot-jitter-histogram.svg)
-> **What to notice:** A sharp peak at exactly 20.0 ms matches the configured Connection Interval. The secondary tail at 40 ms represents Link Layer packet retransmissions.
+> **What to notice:** A sharp peak at 20 ms matches the configured Connection Interval. The small group near 40 ms are packets that were lost once and sent again one interval later.
 
 ### 7. Telemetry: Throughput vs. ATT MTU Size
 ![Throughput vs MTU](docs/img/plot-throughput-mtu.svg)

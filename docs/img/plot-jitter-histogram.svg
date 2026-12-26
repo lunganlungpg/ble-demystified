@@ -16,43 +16,34 @@
   <rect width="780" height="380" rx="10" class="bg" />
   <!-- Header -->
   <text x="40" y="34" class="text-title">Notification Inter-Arrival Timing &amp; Jitter Histogram</text>
-  <text x="40" y="50" class="text-subtitle">BLE Demystified Telemetry Engine &#8226; Link Layer Capture</text>
+  <text x="40" y="50" class="text-subtitle">Simulated data, not a radio capture &#8226; BLE Demystified</text>
   
     <!-- Axis lines -->
-    <line x1="65" y1="325" x2="740" y2="325" class="axis" />
+    <line x1="80" y1="325" x2="740" y2="325" class="axis" />
+    <line x1="80" y1="325.0" x2="740" y2="325.0" class="grid" /><text x="70" y="329.0" text-anchor="end" class="text-label">0</text><line x1="80" y1="237.3" x2="740" y2="237.3" class="grid" /><text x="70" y="241.3" text-anchor="end" class="text-label">50</text><line x1="80" y1="149.7" x2="740" y2="149.7" class="grid" /><text x="70" y="153.7" text-anchor="end" class="text-label">100</text>
     
-      <rect x="81.875" y="161.66666666666666" width="78.75" height="163.33333333333334" rx="4" fill="#64748b" />
-      <text x="121.25" y="153.66666666666666" text-anchor="middle" class="text-label">98</text>
-      <text x="121.25" y="345" text-anchor="middle" class="text-label">18-20ms</text>
+      <rect x="110.3" y="274.2" width="22.0" height="50.8" rx="2" fill="#38bdf8" />
+      <text x="121.3" y="268.2" text-anchor="middle" class="text-label">29</text>
+      <rect x="137.8" y="107.6" width="22.0" height="217.4" rx="2" fill="#38bdf8" />
+      <text x="148.8" y="101.6" text-anchor="middle" class="text-label">124</text><text x="148.8" y="345" text-anchor="middle" class="text-label">20 ms</text>
+      <rect x="165.3" y="265.4" width="22.0" height="59.6" rx="2" fill="#38bdf8" />
+      <text x="176.3" y="259.4" text-anchor="middle" class="text-label">34</text>
+      <rect x="220.3" y="323.2" width="22.0" height="1.8" rx="2" fill="#94a3b8" />
+      <text x="231.3" y="317.2" text-anchor="middle" class="text-label">1</text>
+      <rect x="247.8" y="319.7" width="22.0" height="5.3" rx="2" fill="#94a3b8" />
+      <text x="258.8" y="313.7" text-anchor="middle" class="text-label">3</text><text x="286.3" y="345" text-anchor="middle" class="text-label">25 ms</text><text x="423.8" y="345" text-anchor="middle" class="text-label">30 ms</text><text x="561.3" y="345" text-anchor="middle" class="text-label">35 ms</text>
+      <rect x="632.8" y="316.2" width="22.0" height="8.8" rx="2" fill="#f43f5e" />
+      <text x="643.8" y="310.2" text-anchor="middle" class="text-label">5</text>
+      <rect x="660.3" y="318.0" width="22.0" height="7.0" rx="2" fill="#f43f5e" />
+      <text x="671.3" y="312.0" text-anchor="middle" class="text-label">4</text><text x="698.8" y="345" text-anchor="middle" class="text-label">40 ms</text>
     
-      <rect x="194.375" y="176.66666666666666" width="78.75" height="148.33333333333334" rx="4" fill="#38bdf8" />
-      <text x="233.75" y="168.66666666666666" text-anchor="middle" class="text-label">89</text>
-      <text x="233.75" y="345" text-anchor="middle" class="text-label">20-22ms</text>
-    
-      <rect x="306.875" y="321.6666666666667" width="78.75" height="3.3333333333333335" rx="4" fill="#64748b" />
-      <text x="346.25" y="313.6666666666667" text-anchor="middle" class="text-label">2</text>
-      <text x="346.25" y="345" text-anchor="middle" class="text-label">22-24ms</text>
-    
-      <rect x="419.375" y="321.6666666666667" width="78.75" height="3.3333333333333335" rx="4" fill="#64748b" />
-      <text x="458.75" y="313.6666666666667" text-anchor="middle" class="text-label">2</text>
-      <text x="458.75" y="345" text-anchor="middle" class="text-label">24-28ms</text>
-    
-      <rect x="531.875" y="325" width="78.75" height="0" rx="4" fill="#64748b" />
-      <text x="571.25" y="317" text-anchor="middle" class="text-label">0</text>
-      <text x="571.25" y="345" text-anchor="middle" class="text-label">28-36ms</text>
-    
-      <rect x="644.375" y="310" width="78.75" height="15" rx="4" fill="#f43f5e" />
-      <text x="683.75" y="302" text-anchor="middle" class="text-label">9</text>
-      <text x="683.75" y="345" text-anchor="middle" class="text-label">38-42ms</text>
-    
-    
-    <g transform="translate(233.75, 105)">
-      <rect width="210" height="48" rx="6" fill="#1e293b" stroke="#38bdf8" />
-      <text x="12" y="20" class="text-label" fill="#38bdf8" font-weight="bold">Connection Interval Peak (20ms)</text>
-      <text x="12" y="36" class="text-subtitle">Clock drift jitter: &#177;0.8 ms</text>
-    </g>
-  
-    <text x="390" y="365" text-anchor="middle" class="text-axis">Packet Inter-Arrival Time Window (ms)</text>
-    <text x="18" y="200" transform="rotate(-90 18 200)" text-anchor="middle" class="text-axis">Frequency (Packet Count)</text>
+    <text x="181.8" y="115" text-anchor="start" class="text-label" style="fill: #38bdf8; font-weight: 700">On time: 187 of 200 packets</text>
+    <text x="181.8" y="131" text-anchor="start" class="text-subtitle">One connection interval, 20 ms, with less than 1 ms of clock drift</text>
+    <text x="245.0" y="263" text-anchor="start" class="text-label" style="fill: #cbd5e1; font-weight: 700">Late: 4</text>
+    <text x="245.0" y="279" text-anchor="start" class="text-subtitle">Held up by a few milliseconds</text>
+    <text x="712.5" y="263" text-anchor="end" class="text-label" style="fill: #fb7185; font-weight: 700">Sent again: 9</text>
+    <text x="712.5" y="279" text-anchor="end" class="text-subtitle">Lost once, so it came one interval later</text>
+    <text x="390" y="365" text-anchor="middle" class="text-axis">Time Between Two Packets (ms)</text>
+    <text x="18" y="200" transform="rotate(-90 18 200)" text-anchor="middle" class="text-axis">Number of Packets</text>
   
 </svg>
