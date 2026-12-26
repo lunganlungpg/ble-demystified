@@ -62,7 +62,7 @@ class MyServerCallbacks: public BLEServerCallbacks {
 // Mode Characteristic Write Callback
 class ModeCallbacks: public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic *pCharacteristic) {
-    std::string value = pCharacteristic->getValue();
+    auto value = pCharacteristic->getValue(); // std::string in core 2.x, String in core 3.x
     if (value.length() > 0) {
       workoutMode = (uint8_t)value[0];
       Serial.print("[GATT] Received Mode write: ");
@@ -157,7 +157,8 @@ void loop() {
       // Simulate natural heart rate drift +/- 2 BPM
       int drift = random(-2, 3);
       uint8_t bpm = constrain(currentBpm + drift, 50, 190);
-      uint16_t rrInterval = (uint16_t)((60000.0 / bpm) * 1.024);
+      uint16_t rrMs = (uint16_t)(60000.0 / bpm + 0.5);
+      uint16_t rrInterval = (uint16_t)(60000.0 / bpm * 1.024 + 0.5); // in the packet: 1/1024 s
 
       // Packet payload: [Flags (0x16), BPM, RR Low, RR High]
       uint8_t hrmPacket[4];
@@ -172,7 +173,7 @@ void loop() {
       Serial.print("[ATT Notify] Sent Heart Rate: ");
       Serial.print(bpm);
       Serial.print(" BPM (RR: ");
-      Serial.print(rrInterval);
+      Serial.print(rrMs);
       Serial.println(" ms)");
     }
   }

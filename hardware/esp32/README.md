@@ -11,6 +11,8 @@ This directory contains a complete, standard-compliant Arduino sketch that turns
 - ESP32-WROVER
 - ESP32-C3 / ESP32-S3 (with ESP-IDF 4.4+ / Arduino ESP32 core 2.0+)
 
+**Core version:** 2.x or 3.x. The sketch is compiled with 2.0.17 and 3.3.0 whenever it changes. Core 4.0 has a [new BLE interface](https://docs.espressif.com/projects/arduino-esp32/en/latest/migration_guides/3.x_to_4.0.html), so pick a 3.x version in the Boards Manager.
+
 ---
 
 ## Flashing Instructions
@@ -55,7 +57,7 @@ monitor_speed = 115200
 [GAP] Open web/index.html in Chrome/Edge and click Scan!
 [GAP] Central connected! Connection anchor locked.
 [ATT Notify] Sent Heart Rate: 72 BPM (RR: 833 ms)
-[ATT Notify] Sent Heart Rate: 74 BPM (RR: 810 ms)
+[ATT Notify] Sent Heart Rate: 74 BPM (RR: 811 ms)
 [GATT] Received Mode write: 1
 [ATT Notify] Sent Heart Rate: 125 BPM (RR: 480 ms)
 ```
