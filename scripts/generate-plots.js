@@ -60,7 +60,7 @@ function createSvgWrapper(width, height, title, content) {
   <rect width="${width}" height="${height}" rx="10" class="bg" />
   <!-- Header -->
   <text x="40" y="34" class="text-title">${escapeXml(title)}</text>
-  <text x="40" y="50" class="text-subtitle">BLE Demystified Telemetry Engine &#8226; Link Layer Capture</text>
+  <text x="40" y="50" class="text-subtitle">Simulated data, not a radio capture &#8226; BLE Demystified</text>
   ${content}
 </svg>`;
 }
@@ -71,7 +71,7 @@ function createSvgWrapper(width, height, title, content) {
 function generatePlotRssiTime() {
   const w = 780;
   const h = 380;
-  const padLeft = 65;
+  const padLeft = 95;
   const padRight = 40;
   const padTop = 75;
   const padBottom = 55;
@@ -139,69 +139,65 @@ function generatePlotRssiTime() {
 function generatePlotJitterHistogram() {
   const w = 780;
   const h = 380;
-  const padLeft = 65;
+  const padLeft = 80;
   const padRight = 40;
   const padTop = 75;
   const padBottom = 55;
   const chartW = w - padLeft - padRight;
   const chartH = h - padTop - padBottom;
 
-  // Buckets: 18ms to 42ms in 2ms increments
-  const buckets = [
-    { label: '18-20ms', min: 18, max: 20, count: 0 },
-    { label: '20-22ms', min: 20, max: 22, count: 0 }, // Target bin!
-    { label: '22-24ms', min: 22, max: 24, count: 0 },
-    { label: '24-28ms', min: 24, max: 28, count: 0 },
-    { label: '28-36ms', min: 28, max: 36, count: 0 },
-    { label: '38-42ms', min: 38, max: 42, count: 0 }  // Retransmission spike
-  ];
-
+  // One bar per millisecond, centred on whole numbers, so that the 20 ms peak is one bar
+  const first = 18;
+  const last = 41;
+  const counts = new Array(last - first + 1).fill(0);
   timeSeries.forEach(d => {
-    const v = d.interArrivalMs;
-    if (v >= 18 && v < 20) buckets[0].count++;
-    else if (v >= 20 && v <= 22) buckets[1].count++;
-    else if (v > 22 && v <= 24) buckets[2].count++;
-    else if (v > 24 && v <= 28) buckets[3].count++;
-    else if (v > 28 && v <= 36) buckets[4].count++;
-    else if (v > 36) buckets[5].count++;
+    const ms = Math.min(last, Math.max(first, Math.round(d.interArrivalMs)));
+    counts[ms - first]++;
   });
 
-  const maxCount = Math.max(...buckets.map(b => b.count), 150);
+  const maxCount = Math.max(...counts) * 1.15;
+  const step = chartW / counts.length;
+  const barW = step * 0.8;
+  const centre = ms => padLeft + (ms - first + 0.5) * step;
+  const top = count => padTop + chartH - (count / maxCount) * chartH;
+
+  let gridSvg = '';
+  for (let c = 0; c <= maxCount; c += 50) {
+    gridSvg += `<line x1="${padLeft}" y1="${top(c).toFixed(1)}" x2="${w - padRight}" y2="${top(c).toFixed(1)}" class="grid" />`;
+    gridSvg += `<text x="${padLeft - 10}" y="${(top(c) + 4).toFixed(1)}" text-anchor="end" class="text-label">${c}</text>`;
+  }
 
   let barsSvg = '';
-  const barW = (chartW / buckets.length) * 0.7;
-  const step = chartW / buckets.length;
-
-  buckets.forEach((b, i) => {
-    const x = padLeft + i * step + (step - barW) / 2;
-    const barH = (b.count / maxCount) * chartH;
-    const y = padTop + chartH - barH;
-    const isTarget = i === 1;
-    const fill = isTarget ? '#38bdf8' : (i === 5 ? '#f43f5e' : '#64748b');
-
-    barsSvg += `
-      <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="4" fill="${fill}" />
-      <text x="${x + barW / 2}" y="${y - 8}" text-anchor="middle" class="text-label">${b.count}</text>
-      <text x="${x + barW / 2}" y="${padTop + chartH + 20}" text-anchor="middle" class="text-label">${b.label}</text>
-    `;
+  counts.forEach((count, i) => {
+    const ms = first + i;
+    if (count > 0) {
+      const fill = ms <= 21 ? '#38bdf8' : (ms >= 37 ? '#f43f5e' : '#94a3b8');
+      barsSvg += `
+      <rect x="${(centre(ms) - barW / 2).toFixed(1)}" y="${top(count).toFixed(1)}" width="${barW.toFixed(1)}" height="${(padTop + chartH - top(count)).toFixed(1)}" rx="2" fill="${fill}" />
+      <text x="${centre(ms).toFixed(1)}" y="${(top(count) - 6).toFixed(1)}" text-anchor="middle" class="text-label">${count}</text>`;
+    }
+    if (ms % 5 === 0) {
+      barsSvg += `<text x="${centre(ms).toFixed(1)}" y="${padTop + chartH + 20}" text-anchor="middle" class="text-label">${ms} ms</text>`;
+    }
   });
 
-  // Callout on target bin
-  const callout = `
-    <g transform="translate(${padLeft + step * 1.5}, ${padTop + 30})">
-      <rect width="210" height="48" rx="6" fill="#1e293b" stroke="#38bdf8" />
-      <text x="12" y="20" class="text-label" fill="#38bdf8" font-weight="bold">Connection Interval Peak (20ms)</text>
-      <text x="12" y="36" class="text-subtitle">Clock drift jitter: &#177;0.8 ms</text>
-    </g>
-  `;
+  const sumOf = (from, to) => counts.slice(from - first, to - first + 1).reduce((a, c) => a + c, 0);
+  const note = (ms, y, anchor, colour, title, text) => `
+    <text x="${centre(ms).toFixed(1)}" y="${y}" text-anchor="${anchor}" class="text-label" style="fill: ${colour}; font-weight: 700">${title}</text>
+    <text x="${centre(ms).toFixed(1)}" y="${y + 16}" text-anchor="${anchor}" class="text-subtitle">${text}</text>`;
+  const callout =
+    note(21.2, padTop + 40, 'start', '#38bdf8', `On time: ${sumOf(18, 21)} of ${timeSeries.length} packets`, 'One connection interval, 20 ms, with less than 1 ms of clock drift') +
+    note(23.5, padTop + 188, 'start', '#cbd5e1', `Late: ${sumOf(22, 36)}`, 'Held up by a few milliseconds') +
+    note(40.5, padTop + 188, 'end', '#fb7185', `Sent again: ${sumOf(37, 41)}`, 'Lost once, so it came one interval later');
 
   const content = `
     <!-- Axis lines -->
     <line x1="${padLeft}" y1="${padTop + chartH}" x2="${w - padRight}" y2="${padTop + chartH}" class="axis" />
+    ${gridSvg}
     ${barsSvg}
     ${callout}
-    <text x="${w / 2}" y="${h - 15}" text-anchor="middle" class="text-axis">Packet Inter-Arrival Time Window (ms)</text>
-    <text x="18" y="${padTop + chartH / 2}" transform="rotate(-90 18 ${padTop + chartH / 2})" text-anchor="middle" class="text-axis">Frequency (Packet Count)</text>
+    <text x="${w / 2}" y="${h - 15}" text-anchor="middle" class="text-axis">Time Between Two Packets (ms)</text>
+    <text x="18" y="${padTop + chartH / 2}" transform="rotate(-90 18 ${padTop + chartH / 2})" text-anchor="middle" class="text-axis">Number of Packets</text>
   `;
 
   fs.writeFileSync(path.join(IMG_DIR, 'plot-jitter-histogram.svg'), createSvgWrapper(w, h, 'Notification Inter-Arrival Timing & Jitter Histogram', content));
@@ -213,7 +209,7 @@ function generatePlotJitterHistogram() {
 function generatePlotHeartRateWave() {
   const w = 780;
   const h = 380;
-  const padLeft = 65;
+  const padLeft = 95;
   const padRight = 40;
   const padTop = 75;
   const padBottom = 55;
@@ -221,7 +217,7 @@ function generatePlotHeartRateWave() {
   const chartH = h - padTop - padBottom;
 
   const minBpm = 60;
-  const maxBpm = 88;
+  const maxBpm = 85;
 
   // Grid
   let gridSvg = '';
@@ -274,10 +270,10 @@ function generatePlotHeartRateWave() {
 function generatePlotThroughputMtu() {
   const w = 780;
   const h = 380;
-  const padLeft = 70;
+  const padLeft = 100;
   const padRight = 40;
   const padTop = 75;
-  const padBottom = 55;
+  const padBottom = 68;
   const chartW = w - padLeft - padRight;
   const chartH = h - padTop - padBottom;
 
@@ -312,7 +308,7 @@ function generatePlotThroughputMtu() {
     ${gridSvg}
     <line x1="${padLeft}" y1="${padTop + chartH}" x2="${w - padRight}" y2="${padTop + chartH}" class="axis" />
     ${barsSvg}
-    <text x="${w / 2}" y="${h - 6}" text-anchor="middle" class="text-axis">Negotiated ATT MTU Size (Bytes)</text>
+    <text x="${w / 2}" y="${h - 12}" text-anchor="middle" class="text-axis">Negotiated ATT MTU Size (Bytes)</text>
     <text x="20" y="${padTop + chartH / 2}" transform="rotate(-90 20 ${padTop + chartH / 2})" text-anchor="middle" class="text-axis">Effective Throughput (kbps)</text>
   `;
 
@@ -324,9 +320,9 @@ function generatePlotThroughputMtu() {
 // =========================================================================
 function generatePlotPacketTimeline() {
   const w = 840;
-  const h = 420;
+  const h = 450;
   const padLeft = 180;
-  const padRight = 40;
+  const padRight = 110;
   const padTop = 75;
   const padBottom = 55;
   const chartW = w - padLeft - padRight;
@@ -364,7 +360,7 @@ function generatePlotPacketTimeline() {
   const content = `
     ${ticksSvg}
     ${rowsSvg}
-    <text x="${padLeft + chartW / 2}" y="${h - 12}" text-anchor="middle" class="text-axis">Handshake Elapsed Time (milliseconds)</text>
+    <text x="${padLeft + chartW / 2}" y="${h - 18}" text-anchor="middle" class="text-axis">Handshake Elapsed Time (milliseconds)</text>
   `;
 
   fs.writeFileSync(path.join(IMG_DIR, 'plot-packet-timeline.svg'), createSvgWrapper(w, h, 'Protocol Gantt Timeline: Advertising to Data Stream', content));
