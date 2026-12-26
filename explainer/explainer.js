@@ -590,9 +590,7 @@ function initSimChart() {
     document.getElementById('noiseVal').textContent = `${noise}%`;
 
     // Throughput Calculation
-    const packetsPerSec = 1000 / interval;
-    const payloadPerPkt = mtu - 3; // ATT Header overhead
-    const effectiveKbps = ((packetsPerSec * payloadPerPkt * 8) / 1000) * (1 - noise / 100);
+    const effectiveKbps = LinkModel.throughputKbps(interval, mtu, noise);
 
     // Jitter calculation
     const jitter = (noise * 0.8) + (Math.random() * 0.9);
@@ -600,15 +598,13 @@ function initSimChart() {
     document.getElementById('streamThroughput').textContent = `${effectiveKbps.toFixed(1)} kbps`;
     document.getElementById('streamJitter').textContent = `${jitter.toFixed(1)} ms`;
 
-    // Battery lifespan model: based on CR2032 220mAh coin cell
-    // Wakeup current = 8mA, Sleep current = 2uA
-    const wakeFraction = (2.0 / interval) * 0.8;
-    const avgCurrentMa = 0.002 + (8.0 * wakeFraction);
-    const hours = 220 / avgCurrentMa;
-    const months = Math.min(36, Math.max(1, Math.round(hours / (24 * 30.5))));
+    // Battery life of a CR2032 coin cell, see link-model.js
+    const currentMa = LinkModel.averageCurrentMa(interval);
+    const life = LinkModel.lifeText(LinkModel.batteryDays(interval));
 
-    document.getElementById('batteryLifeEstimate').innerHTML = `Estimated Coin Cell (CR2032) Life: <strong>~${months} months</strong> (Avg: ${(avgCurrentMa * 1000).toFixed(0)} &mu;A)`;
-    const meterPct = Math.min(100, Math.max(5, (1 / months) * 100));
+    document.getElementById('batteryLifeEstimate').innerHTML = `Estimated Coin Cell (CR2032) Life: <strong>${life}</strong> (Avg: ${(currentMa * 1000).toFixed(0)} &mu;A)`;
+    // The bar shows the current, full at the shortest interval
+    const meterPct = Math.max(3, 100 * currentMa / LinkModel.averageCurrentMa(7.5));
     document.getElementById('energyMeterBar').style.width = `${meterPct}%`;
   }
 
