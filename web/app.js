@@ -297,8 +297,14 @@ async function handleConnect() {
 
   if (state.mode === 'real') {
     try {
+      state.services = {}; // nothing is left over from the device before
+      state.characteristics = {};
+      state.device.addEventListener('gattserverdisconnected', onLinkLost);
       state.server = await state.device.gatt.connect();
       state.connected = true;
+      // Web Bluetooth tells a page neither the signal strength nor the packet timing
+      elements.rssiDisplay.textContent = '--';
+      elements.jitterDisplay.textContent = '--';
       log('GATT', `Connected! Negotiated ATT MTU: 23-512 bytes. Discovering Primary Services...`);
 
       // Discover Services
@@ -320,6 +326,7 @@ async function handleConnect() {
           state.services.battery = service;
           state.characteristics.battery = await service.getCharacteristic('00002a19-0000-1000-8000-00805f9b34fb');
         }
+        if (service.uuid.includes('fff0')) state.services.customControl = service;
       }
 
       onConnectSuccess();
@@ -373,7 +380,12 @@ async function handleReadBattery() {
   log('ATT', 'Transmitting ATT_READ_REQ for Characteristic Handle [0x2A19] (Battery Level)...');
   elements.readBatteryBtn.disabled = true;
 
-  if (state.mode === 'real' && state.characteristics.battery) {
+  if (state.mode === 'real' && !state.characteristics.battery) {
+    log('ATT', 'This device has no Battery Service (0x180F), so there is nothing to read.', 'error');
+    elements.batteryDisplay.textContent = '--%';
+    elements.batteryHex.textContent = 'This device has no Battery Service';
+    elements.step3Details.classList.remove('hidden');
+  } else if (state.mode === 'real') {
     try {
       const val = await state.characteristics.battery.readValue();
       const batteryLevel = val.getUint8(0);
@@ -410,18 +422,22 @@ function displayBatteryValue(batteryPct, rawBytes) {
 // Step 4: Write Characteristic Value
 // -------------------------------------------------------------
 async function handleWriteMode(mode, label) {
-  log('ATT', `Transmitting ATT_WRITE_CMD to Mode Characteristic 0xFFF1 (Payload: [0x0${mode}] -> ${label})...`);
+  log('ATT', `Transmitting ATT_WRITE_REQ to Mode Characteristic 0xFFF1 (Payload: [0x0${mode}] -> ${label})...`);
 
   if (state.mode === 'real') {
+    if (!state.services.customControl) {
+      log('ATT', 'This device has no Mode Control service (0xFFF0), so nothing was written.', 'error');
+      elements.writeFeedbackText.textContent = 'This device has no Mode Control. Nothing was written.';
+      return;
+    }
     try {
-      if (state.services.customControl) {
-        const char = await state.services.customControl.getCharacteristic(BLE_UUIDS.CHARS.MODE_CONTROL);
-        await char.writeValue(new Uint8Array([mode]));
-      }
+      const char = await state.services.customControl.getCharacteristic(BLE_UUIDS.CHARS.MODE_CONTROL);
+      await char.writeValue(new Uint8Array([mode]));
       elements.writeFeedbackText.textContent = `Wrote Mode ${mode} (${label}) to physical device!`;
     } catch (err) {
-      log('ATT', `Physical write notice: ${err.message}. (Simulated write fallback)`);
-      elements.writeFeedbackText.textContent = `Simulated write Mode ${mode} (${label})`;
+      log('ATT', `Write failed: ${err.message}`, 'error');
+      elements.writeFeedbackText.textContent = `Write failed: ${err.message}`;
+      return;
     }
   } else {
     try {
@@ -436,7 +452,7 @@ async function handleWriteMode(mode, label) {
 
   elements.step4.classList.add('done-step');
   log('ATT', `ATT Write executed! Peripheral accepted new operational mode: ${label}.`);
-  inspectPacket('ATT_WRITE_CMD', [mode], 'None', `Mode ${mode}`, label);
+  inspectPacket('ATT_WRITE_REQ', [mode], 'None', `Mode ${mode}`, label);
 }
 
 // -------------------------------------------------------------
@@ -453,6 +469,7 @@ async function handleToggleNotify() {
       await state.characteristics.heartRate.stopNotifications();
     } else {
       stopSimulatorEvents();
+      await subscribeSimulator(false);
     }
     return;
   }
@@ -463,9 +480,8 @@ async function handleToggleNotify() {
   if (state.mode === 'real' && state.characteristics.heartRate) {
     try {
       await state.characteristics.heartRate.startNotifications();
-      state.characteristics.heartRate.addEventListener('characteristicvaluechanged', (evt) => {
-        handleHeartRateDataView(evt.target.value);
-      });
+      // The same function each time: the browser keeps it once, however often we subscribe
+      state.characteristics.heartRate.addEventListener('characteristicvaluechanged', onHeartRateValue);
       onNotifySubscribed();
     } catch (err) {
       log('ATT', `Failed to subscribe notifications: ${err.message}`, 'error');
@@ -473,17 +489,25 @@ async function handleToggleNotify() {
     }
   } else {
     // Simulator
-    try {
-      await fetch('/api/gatt/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uuid: '0x2A37', enabled: true })
-      });
-    } catch (e) {}
-
+    await subscribeSimulator(true);
     startSimulatorEvents();
     onNotifySubscribed();
   }
+}
+
+function onHeartRateValue(evt) {
+  handleHeartRateDataView(evt.target.value);
+}
+
+/** Writes the CCCD of the simulated heart rate. Without the server there is none to write. */
+async function subscribeSimulator(enabled) {
+  try {
+    await fetch('/api/gatt/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uuid: '0x2A37', enabled })
+    });
+  } catch (e) {}
 }
 
 function onNotifySubscribed() {
@@ -502,26 +526,8 @@ function onNotifySubscribed() {
 // Step 6: Live Notification Ingestion & Packet Decoding
 // -------------------------------------------------------------
 function handleHeartRateDataView(dataView) {
-  // BLE Heart Rate Measurement (0x2A37) standard parser
-  const flags = dataView.getUint8(0);
-  const is16Bit = (flags & 0x01) !== 0;
-  let bpm = 0;
-  let offset = 1;
-
-  if (is16Bit) {
-    bpm = dataView.getUint16(offset, /* littleEndian */ true);
-    offset += 2;
-  } else {
-    bpm = dataView.getUint8(offset);
-    offset += 1;
-  }
-
-  let rrInterval = null;
-  const rrPresent = (flags & 0x10) !== 0;
-  if (rrPresent && dataView.byteLength >= offset + 2) {
-    const rawRr = dataView.getUint16(offset, true);
-    rrInterval = Math.round(rawRr / 1.024); // Convert 1/1024s units to milliseconds
-  }
+  const { bpm, rrMs } = HeartRate.parse(dataView); // see heart-rate.js
+  const rrInterval = rrMs.length ? rrMs[rrMs.length - 1] : null; // the latest beat
 
   const rawBytes = [];
   for (let i = 0; i < dataView.byteLength; i++) {
@@ -546,7 +552,7 @@ function onNewHeartRatePacket(bpm, rrInterval, rawBytes) {
   inspectPacket(
     'ATT_HANDLE_VALUE_NTF (0x1B)',
     rawBytes,
-    `0x${rawBytes[0].toString(16).toUpperCase()} (uint8, RR present)`,
+    HeartRate.describeFlags(rawBytes[0]),
     `${bpm} BPM`,
     rrInterval ? `RR: ${rrInterval}ms` : 'No RR'
   );
@@ -574,6 +580,7 @@ function startSimulatorEvents() {
   try {
     state.eventSource = new EventSource('/api/events');
     state.eventSource.addEventListener('heart_rate', (evt) => {
+      stopLocalGenerator(); // the server is back, so its stand-in must stop
       const data = JSON.parse(evt.data);
       const hexBytes = data.rawHex.match(/.{1,2}/g).map(h => parseInt(h, 16));
       onNewHeartRatePacket(data.bpm, data.rrIntervalMs, hexBytes);
@@ -605,15 +612,19 @@ function fallbackLocalHeartRateGenerator() {
   }, 1000);
 }
 
+function stopLocalGenerator() {
+  if (localFallbackTimer) {
+    clearInterval(localFallbackTimer);
+    localFallbackTimer = null;
+  }
+}
+
 function stopSimulatorEvents() {
   if (state.eventSource) {
     state.eventSource.close();
     state.eventSource = null;
   }
-  if (localFallbackTimer) {
-    clearInterval(localFallbackTimer);
-    localFallbackTimer = null;
-  }
+  stopLocalGenerator();
 }
 
 // -------------------------------------------------------------
@@ -624,13 +635,26 @@ async function handleDisconnect() {
   stopSimulatorEvents();
 
   if (state.mode === 'real' && state.device && state.device.gatt.connected) {
-    state.device.gatt.disconnect();
-  } else {
+    state.device.gatt.disconnect(); // the browser answers with gattserverdisconnected
+    return;
+  }
+  if (state.mode !== 'real') {
     try {
       await fetch('/api/disconnect', { method: 'POST' });
     } catch (e) {}
   }
+  onDisconnected();
+  log('GAP', 'Disconnected. Peripheral radio returned to Standby / Advertising.');
+}
 
+/** A real link has ended: by the button, or because the device went out of reach. */
+function onLinkLost() {
+  if (!state.connected) return;
+  onDisconnected();
+  log('GAP', 'The link to the device has ended. Scan again to reconnect.');
+}
+
+function onDisconnected() {
   state.connected = false;
   state.subscribed = false;
   elements.connectionStatusBadge.textContent = 'DISCONNECTED';
@@ -649,8 +673,6 @@ async function handleDisconnect() {
     c.classList.remove('active-step', 'done-step');
   });
   elements.step1.classList.add('active-step');
-
-  log('GAP', 'Disconnected. Peripheral radio returned to Standby / Advertising.');
 }
 
 // -------------------------------------------------------------
